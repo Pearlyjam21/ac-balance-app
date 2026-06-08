@@ -53,12 +53,15 @@ def default_db_path(base_dir: str = BASE_DIR) -> str:
 
 def runtime_config(env: dict | None = None, base_dir: str = BASE_DIR) -> dict:
     env = env or os.environ
+    is_railway = bool(env.get("RAILWAY_ENVIRONMENT") or env.get("RAILWAY_PROJECT_ID") or env.get("RAILWAY_SERVICE_ID"))
+    host = env.get("AC_HOST") or ("0.0.0.0" if is_railway else "127.0.0.1")
+    port = env.get("PORT") if is_railway and env.get("PORT") else env.get("AC_PORT", "8765")
     return {
         "room_id": env.get("AC_ROOM_ID", "B108"),
         "sex": env.get("AC_SEX", "0"),  # 0=female, 1=male
         "poll_seconds": int(env.get("AC_POLL_SECONDS", "60")),
-        "host": env.get("AC_HOST", "127.0.0.1"),
-        "port": int(env.get("AC_PORT", "8765")),
+        "host": host,
+        "port": int(port),
         "db_path": env.get("AC_DB_PATH", default_db_path(base_dir)),
         "storage": env.get("AC_STORAGE", "sqlite").strip().lower(),
         "supabase_url": env.get("AC_SUPABASE_URL") or env.get("SUPABASE_URL") or "",

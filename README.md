@@ -147,6 +147,28 @@ python app.py --sync-sqlite-to-supabase
 
 4. Restart the app.
 
+## Railway deployment
+
+Railway should deploy the Python collector/backend from the repo root, not the static `docs/` site. The repo includes `railway.json` to force Dockerfile deployment.
+
+Set these Railway Variables:
+
+```text
+AC_STORAGE=supabase
+AC_SUPABASE_URL=https://ymqtnmwoejsgdvamjivf.supabase.co
+AC_SUPABASE_KEY=<your Supabase publishable key or service-role key>
+AC_SUPABASE_TABLE=ac_balance
+AC_ROOM_ID=B108
+AC_SEX=0
+AC_POLL_SECONDS=60
+```
+
+Do not set `AC_PORT` on Railway. Railway injects `PORT`; the app now prefers Railway's `PORT` automatically and binds to `0.0.0.0`.
+
+If Railway shows no data, the usual cause is that it is running with default `AC_STORAGE=sqlite`, which creates an empty ephemeral SQLite database inside the container. Supabase variables are required for the Railway deployment to read/write the same live data as GitHub Pages.
+
+If writes fail with `new row violates row-level security policy`, run `supabase_ac_balance_setup.sql` in Supabase SQL Editor or use a server-side service-role key in Railway Variables.
+
 ## Docker option
 
 Docker files are included. If Docker Desktop is running:

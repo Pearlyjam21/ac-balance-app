@@ -1,0 +1,15 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Local runtime data
+/data/
+/logs/
+*.sqlite3
+__pycache__/
+tests/__pycache__/
+
+# OS
+.DS_Store
+Thumbs.db

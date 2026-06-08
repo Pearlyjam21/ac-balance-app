@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>B108 Female Dorm A/C Balance</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, Segoe UI, system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #0b1020; color: #e8eefc; }
+    main { width: min(1180px, calc(100vw - 32px)); margin: 24px auto 48px; }
+    h1 { margin: 0 0 8px; font-size: clamp(26px, 4vw, 44px); letter-spacing: -0.04em; }
+    .muted { color: #94a3b8; }
+    .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 24px 0; }
+    .card, .panel { background: linear-gradient(180deg, #172033, #111827); border: 1px solid #27364f; border-radius: 18px; padding: 18px; box-shadow: 0 12px 36px rgb(0 0 0 / 0.25); }
+    .panel { background: #0f172a; margin-bottom: 18px; }
+    .label { color: #9fb0ca; font-size: 14px; }
+    .value { font-size: clamp(24px, 3vw, 42px); font-weight: 800; margin-top: 8px; letter-spacing: -0.04em; }
+    .unit { font-size: 16px; color: #94a3b8; margin-left: 4px; }
+    .toolbar, .queryRow { display:flex; justify-content:space-between; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+    .queryRow { justify-content:flex-start; margin-top:12px; }
+    .graphFilters { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    button { background: #2563eb; color: white; border: 0; border-radius: 12px; padding: 10px 14px; cursor: pointer; font-weight: 700; }
+    button:hover { background: #1d4ed8; }
+    .rangeButton { background:#172033; border:1px solid #334155; color:#cbd5e1; padding:8px 11px; border-radius:999px; }
+    .rangeButton:hover { background:#1e293b; }
+    .rangeButton.active { background:#38bdf8; border-color:#38bdf8; color:#04111f; }
+    input[type="date"] { background:#0b1222; color:#e8eefc; border:1px solid #334155; border-radius:12px; padding:10px 12px; font-weight:700; }
+    .resultBox { margin-top:12px; color:#e8eefc; font-size:18px; font-weight:800; }
+    svg { width: 100%; height: 420px; display: block; overflow: visible; }
+    .chart-bg { fill: #0b1222; stroke: #223049; stroke-width: 1; rx: 14; }
+    .axis { stroke: #475569; stroke-width: 1.4; }
+    .grid { stroke: #263247; stroke-width: 1; stroke-dasharray: 4 6; }
+    .tick { fill: #a8b7d0; font-size: 13px; }
+    .chartRange { fill: #93a4bd; font-size: 13px; }
+    .chartLabel { fill: #e8eefc; font-size: 14px; font-weight: 700; }
+    .line { fill: none; stroke: #38bdf8; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+    .usageLine { fill: none; stroke: #f59e0b; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+    .area { opacity: 0.18; }
+    .dot { fill: #0b1020; stroke: #38bdf8; stroke-width: 2.5; }
+    .usageDot { fill: #0b1020; stroke: #f59e0b; stroke-width: 2.5; }
+    .latestPoint { fill: #ffffff; stroke-width: 4; }
+    .status { margin-top: 14px; font-size: 14px; color: #9fb0ca; white-space: pre-wrap; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid #263247; text-align: left; }
+    th { color: #9fb0ca; font-weight: 600; }
+    .pill { display:inline-block; padding: 3px 8px; border-radius: 999px; background:#1e3a8a; color:#bfdbfe; font-size: 12px; }
+    .warn { color:#fbbf24; }
+    @media (max-width: 900px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 600px) { .cards { grid-template-columns: 1fr; } svg { height: 300px; } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>B108 Female Dorm A/C Balance</h1>
+  <div class="muted">GitHub Pages dashboard · reads live samples from Supabase every 60 seconds. Local Python still collects/writes the dorm data.</div>
+
+  <section class="cards">
+    <div class="card"><div class="label">Current balance</div><div class="value" id="current">--</div></div>
+    <div class="card"><div class="label">Used in the last hour</div><div class="value" id="used1h">--</div></div>
+    <div class="card"><div class="label">Used in 1 day</div><div class="value" id="used1d">--</div></div>
+    <div class="card"><div class="label">Used in 1 week</div><div class="value" id="used1w">--</div></div>
+    <div class="card"><div class="label">Total used in Supabase history</div><div class="value" id="totalUsed">--</div></div>
+    <div class="card"><div class="label">Average interval</div><div class="value" id="halfInterval">--</div></div>
+    <div class="card"><div class="label">Rate of usage</div><div class="value" id="rateHour">--</div></div>
+    <div class="card"><div class="label">Detected drops / top-ups</div><div class="value" id="dropsTopups">--</div></div>
+  </section>
+
+  <section class="panel">
+    <div><strong>Daily spending query</strong><div class="muted">Pick a date to calculate how much balance dropped on that local day. Top-ups and plateaus are ignored.</div></div>
+    <div class="queryRow">
+      <input id="dailyUsageDate" type="date" aria-label="Daily usage date">
+      <button id="dailyUsageButton">Query date</button>
+    </div>
+    <div class="resultBox" id="dailyUsageResult">Pick a date to query spending.</div>
+  </section>
+
+  <section class="panel">
+    <div class="toolbar">
+      <div><strong>Balance history</strong><div class="muted">Choose how much Supabase history to show in both graphs.</div></div>
+      <div class="graphFilters" aria-label="Graph time range">
+        <button class="rangeButton" data-graph-window="6h">Last 6h</button>
+        <button class="rangeButton" data-graph-window="12h">Last 12h</button>
+        <button class="rangeButton" data-graph-window="24h">Last 24h</button>
+        <button class="rangeButton" data-graph-window="all">All time</button>
+        <button id="refresh">Refresh now</button>
+      </div>
+    </div>
+    <svg id="balanceChart" viewBox="0 0 1000 420" role="img" aria-label="A/C balance chart"></svg>
+  </section>
+
+  <section class="panel">
+    <div><strong>Cumulative money used</strong><div class="muted">Derived from balance drops. Top-ups are ignored as usage.</div></div>
+    <svg id="usageChart" viewBox="0 0 1000 420" role="img" aria-label="A/C cumulative usage chart"></svg>
+  </section>
+
+  <section class="panel">
+    <div><strong>Inferred AC usage sessions</strong><div class="muted">Start/stop times are inferred from Supabase balance snapshots.</div></div>
+    <div id="sessions"></div>
+    <div class="status" id="status">Loading Supabase data...</div>
+  </section>
+</main>
+
+<script>
+const SUPABASE_REST_URL = 'https://ymqtnmwoejsgdvamjivf.supabase.co/rest/v1/ac_balance';
+const SUPABASE_PUBLIC_KEY = 'sb_publishable_W_ZGO8sn8v_Syg5L_qovwQ_Gj-CPu_a';
+const ROOM_ID = 'B108';
+const SEX = '0';
+const graphWindowLabels = { '6h': 'Last 6h', '12h': 'Last 12h', '24h': 'Last 24h', all: 'All time' };
+const graphWindowSeconds = { '6h': 6 * 3600, '12h': 12 * 3600, '24h': 24 * 3600, all: null };
+let graphWindow = localStorage.getItem('ac_graph_window') || '24h';
+if (!graphWindowLabels[graphWindow]) graphWindow = '24h';
+let allSamples = [];
+
+const moneyHtml = (value) => value === null || value === undefined ? '<span class="unit">Need history</span>' : `${Number(value).toFixed(1)}<span class="unit">元</span>`;
+const fmtTime = (ts) => ts ? new Date(ts * 1000).toLocaleString() : '--';
+const safe = (v, fallback='--') => v === null || v === undefined ? fallback : v;
+
+function todayDateInputValue() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+function localDay(ts) {
+  const d = new Date(ts * 1000);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function calculateUsed(samples, nowTs, periodSeconds) {
+  if (!samples.length) return null;
+  const targetTs = nowTs - periodSeconds;
+  let baseline = null;
+  for (const row of samples) {
+    if (row.ts <= targetTs) baseline = row;
+    else break;
+  }
+  if (!baseline) return null;
+  const latest = samples[samples.length - 1];
+  return Math.round(Math.max(0, Number(baseline.balance) - Number(latest.balance)) * 100) / 100;
+}
+
+function calculateDailyUsage(samples, dateText) {
+  if (!dateText || !/^\d{4}-\d{2}-\d{2}$/.test(dateText)) return {date: dateText || '', used: 0, drop_count: 0};
+  let used = 0;
+  let dropCount = 0;
+  for (let i = 1; i < samples.length; i++) {
+    const prev = samples[i - 1];
+    const curr = samples[i];
+    if (localDay(curr.ts) !== dateText) continue;
+    const delta = Math.round((Number(prev.balance) - Number(curr.balance)) * 10000) / 10000;
+    if (delta > 0) {
+      used += delta;
+      dropCount += 1;
+    }
+  }
+  return {date: dateText, used: Math.round(used * 100) / 100, drop_count: dropCount};
+}
+
+function summarizeUsage(samples) {
+  let totalUsed = 0;
+  let dropCount = 0;
+  let topUpCount = 0;
+  let decrementSeconds = 0;
+  let cumulativeUsed = 0;
+  const usagePoints = [];
+  const sessions = [];
+  let activeSession = null;
+  if (!samples.length) return {total_used: 0, drop_count: 0, top_up_count: 0, avg_minutes_per_0_5: null, current_rate_per_hour: null, sessions: [], usage_points: []};
+  usagePoints.push({ts: samples[0].ts, used: 0});
+  for (let i = 1; i < samples.length; i++) {
+    const prev = samples[i - 1];
+    const curr = samples[i];
+    const delta = Math.round((Number(prev.balance) - Number(curr.balance)) * 10000) / 10000;
+    const interval = Math.max(0, Number(curr.ts) - Number(prev.ts));
+    if (delta > 0) {
+      totalUsed += delta;
+      cumulativeUsed += delta;
+      dropCount += 1;
+      decrementSeconds += interval;
+      if (!activeSession) activeSession = {start_ts: curr.ts, stop_ts: null, used: 0, duration_seconds: 0, duration_hours: 0, rate_per_hour: null, active: true};
+      activeSession.used = Math.round((activeSession.used + delta) * 100) / 100;
+      activeSession.duration_seconds += interval;
+      activeSession.duration_hours = Math.round((activeSession.duration_seconds / 3600) * 10000) / 10000;
+      if (activeSession.duration_seconds > 0) activeSession.rate_per_hour = Math.round((activeSession.used / (activeSession.duration_seconds / 3600)) * 100) / 100;
+    } else {
+      if (delta < 0) topUpCount += 1;
+      if (activeSession) {
+        activeSession.stop_ts = curr.ts;
+        activeSession.active = false;
+        sessions.push(activeSession);
+        activeSession = null;
+      }
+    }
+    usagePoints.push({ts: curr.ts, used: Math.round(cumulativeUsed * 100) / 100});
+  }
+  if (activeSession) sessions.push(activeSession);
+  const avgMinutes = totalUsed > 0 && decrementSeconds > 0 ? Math.round(((decrementSeconds / (totalUsed / 0.5)) / 60) * 100) / 100 : null;
+  const onRate = totalUsed > 0 && decrementSeconds > 0 ? Math.round((totalUsed / (decrementSeconds / 3600)) * 100) / 100 : null;
+  return {total_used: Math.round(totalUsed * 100) / 100, drop_count: dropCount, top_up_count: topUpCount, avg_minutes_per_0_5: avgMinutes, current_rate_per_hour: onRate, sessions: sessions.slice(-20), usage_points: usagePoints};
+}
+
+async function fetchSupabaseSamples() {
+  const params = new URLSearchParams({
+    select: 'ts,balance,raw_text',
+    room_id: `eq.${ROOM_ID}`,
+    sex: `eq.${SEX}`,
+    order: 'ts.asc',
+    limit: '5000'
+  });
+  const response = await fetch(`${SUPABASE_REST_URL}?${params.toString()}`, {
+    cache: 'no-store',
+    headers: { apikey: SUPABASE_PUBLIC_KEY, Authorization: `Bearer ${SUPABASE_PUBLIC_KEY}` }
+  });
+  if (!response.ok) throw new Error(`${response.status} ${await response.text()}`);
+  const rows = await response.json();
+  return rows.map(row => ({ts: Number(row.ts), balance: Number(row.balance), raw_text: row.raw_text || ''})).sort((a, b) => a.ts - b.ts);
+}
+
+function filterGraphSamples(samples) {
+  const seconds = graphWindowSeconds[graphWindow];
+  if (seconds === null || !samples.length) return samples;
+  const latestTs = samples[samples.length - 1].ts;
+  return samples.filter(row => row.ts >= latestTs - seconds);
+}
+
+function renderGraphWindowButtons() {
+  document.querySelectorAll('[data-graph-window]').forEach((button) => {
+    const active = button.dataset.graphWindow === graphWindow;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+}
+
+function queryDailyUsage() {
+  const input = document.getElementById('dailyUsageDate');
+  const result = document.getElementById('dailyUsageResult');
+  const data = calculateDailyUsage(allSamples, input.value);
+  result.innerHTML = `${data.date}: ${Number(data.used).toFixed(1)}<span class="unit">元 spent</span> · ${data.drop_count}<span class="unit">drops</span>`;
+}
+
+async function loadSupabaseData() {
+  const status = document.getElementById('status');
+  try {
+    allSamples = await fetchSupabaseSamples();
+    const now = allSamples.length ? allSamples[allSamples.length - 1].ts : Math.floor(Date.now() / 1000);
+    const graphSamples = filterGraphSamples(allSamples);
+    const summary = summarizeUsage(allSamples);
+    const graphSummary = summarizeUsage(graphSamples);
+    const latest = allSamples[allSamples.length - 1] || null;
+    document.getElementById('current').innerHTML = latest ? moneyHtml(latest.balance) : '--';
+    document.getElementById('used1h').innerHTML = moneyHtml(calculateUsed(allSamples, now, 3600));
+    document.getElementById('used1d').innerHTML = moneyHtml(calculateUsed(allSamples, now, 24 * 3600));
+    document.getElementById('used1w').innerHTML = moneyHtml(calculateUsed(allSamples, now, 7 * 24 * 3600));
+    document.getElementById('totalUsed').innerHTML = moneyHtml(summary.total_used);
+    document.getElementById('halfInterval').innerHTML = summary.avg_minutes_per_0_5 ? `${Number(summary.avg_minutes_per_0_5).toFixed(1)}<span class="unit">min / 0.5元</span>` : '<span class="unit">Need drops</span>';
+    document.getElementById('rateHour').innerHTML = summary.current_rate_per_hour !== null && summary.current_rate_per_hour !== undefined ? `The rate per hour is<br>${Number(summary.current_rate_per_hour).toFixed(2)}<span class="unit">元/hr</span><br><span class="unit">AC-on periods only</span>` : '<span class="unit">Need balance drops</span>';
+    document.getElementById('dropsTopups').innerHTML = `${safe(summary.drop_count, 0)}<span class="unit">drops</span> / ${safe(summary.top_up_count, 0)}<span class="unit">top-ups</span>`;
+    drawLineChart('balanceChart', graphSamples, 'balance', 'line', 'dot', `No balance samples in ${graphWindowLabels[graphWindow] || graphWindow}`);
+    drawLineChart('usageChart', graphSummary.usage_points || [], 'used', 'usageLine', 'usageDot', `No usage detected in ${graphWindowLabels[graphWindow] || graphWindow}`);
+    renderSessions(summary.sessions || []);
+    queryDailyUsage();
+    const latestText = latest ? `Latest Supabase sample: ${fmtTime(latest.ts)} · ${latest.raw_text}` : 'No Supabase samples yet';
+    status.textContent = `${latestText}\nGraph range: ${graphWindowLabels[graphWindow] || graphWindow} · samples in graph: ${graphSamples.length} · total Supabase samples loaded: ${allSamples.length}\nInference rule: plateaus are treated as AC off; balance decreases are treated as AC on. Rate/hour uses only decreasing AC-on intervals, so off/plateau time is excluded.`;
+  } catch (err) {
+    status.textContent = `Supabase fetch error: ${err.message}\nCheck RLS SELECT policy and the publishable key.`;
+  }
+}
+
+function compressChartPoints(points, yKey) {
+  if (points.length <= 2) return points.slice();
+  const compressed = [points[0]];
+  for (let i = 1; i < points.length - 1; i++) {
+    const prevVal = Number(points[i - 1][yKey]);
+    const currVal = Number(points[i][yKey]);
+    const nextVal = Number(points[i + 1][yKey]);
+    if (currVal !== prevVal || currVal !== nextVal) compressed.push(points[i]);
+  }
+  compressed.push(points[points.length - 1]);
+  return compressed;
+}
+
+function drawLineChart(svgId, rawPoints, yKey, lineClass, dotClass, emptyText) {
+  const svg = document.getElementById(svgId);
+  svg.innerHTML = '';
+  const W = 1000, H = 420, L = 82, R = 88, T = 36, B = 78;
+  const plotW = W - L - R, plotH = H - T - B;
+  const color = lineClass === 'usageLine' ? '#f59e0b' : '#38bdf8';
+  const areaId = `${svgId}-area-gradient`;
+  const fmtAxisTime = (ts) => new Date(ts * 1000).toLocaleString([], {month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit'});
+  function el(name, attrs, parent=svg) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', name);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    parent.appendChild(node);
+    return node;
+  }
+  const defs = el('defs', {});
+  const gradient = el('linearGradient', {id: areaId, x1:0, y1:0, x2:0, y2:1}, defs);
+  el('stop', {offset:'0%', 'stop-color':color, 'stop-opacity':'0.55'}, gradient);
+  el('stop', {offset:'100%', 'stop-color':color, 'stop-opacity':'0.02'}, gradient);
+  el('rect', {x:L, y:T, width:plotW, height:plotH, rx:14, class:'chart-bg'});
+  el('text', {x:L, y:22, class:'chartLabel'}).textContent = yKey === 'used' ? 'Cumulative money used' : 'Balance over time';
+  el('text', {x:W-R, y:22, class:'chartRange', 'text-anchor':'end'}).textContent = 'Live Supabase data';
+  el('text', {x:18, y:T + plotH / 2, class:'chartRange', transform:`rotate(-90 18 ${T + plotH / 2})`, 'text-anchor':'middle'}).textContent = 'y-axis unit: 元';
+  if (!rawPoints.length) {
+    el('text', {x:W/2, y:H/2, fill:'#94a3b8', 'text-anchor':'middle', 'font-size':'16'}).textContent = emptyText;
+    return;
+  }
+  const points = compressChartPoints(rawPoints, yKey);
+  const minTs = Math.min(...rawPoints.map(p => p.ts));
+  const maxTs = Math.max(...rawPoints.map(p => p.ts));
+  const values = rawPoints.map(p => Number(p[yKey]));
+  const minVal = Math.min(...values);
+  const maxVal = Math.max(...values);
+  const pad = Math.max(0.5, (maxVal - minVal) * 0.14);
+  const yMin = yKey === 'used' ? 0 : Math.max(0, Math.floor((minVal - pad) * 2) / 2);
+  const yMax = Math.ceil((maxVal + pad) * 2) / 2;
+  const xScale = ts => L + ((ts - minTs) / Math.max(1, maxTs - minTs)) * plotW;
+  const yScale = val => T + (1 - ((val - yMin) / Math.max(0.01, yMax - yMin))) * plotH;
+  for (let i = 0; i < 6; i++) {
+    const ratio = i / 5;
+    const val = yMax - ((yMax - yMin) * ratio);
+    const y = T + (plotH * ratio);
+    el('line', {x1:L, y1:y, x2:W-R, y2:y, class:'grid'});
+    el('text', {x:L-12, y:y+4, class:'tick', 'text-anchor':'end'}).textContent = val.toFixed(1);
+  }
+  for (let i = 0; i < 5; i++) {
+    const ratio = i / 4;
+    const ts = minTs + (maxTs - minTs) * ratio;
+    const x = L + plotW * ratio;
+    el('line', {x1:x, y1:T, x2:x, y2:H-B, class:'grid'});
+    el('text', {x, y:H-38, class:'tick', 'text-anchor':'middle'}).textContent = fmtAxisTime(ts);
+  }
+  el('line', {x1:L, y1:T, x2:L, y2:H-B, class:'axis'});
+  el('line', {x1:L, y1:H-B, x2:W-R, y2:H-B, class:'axis'});
+  const linePath = points.map((p, i) => `${i ? 'L' : 'M'} ${xScale(p.ts).toFixed(2)} ${yScale(Number(p[yKey])).toFixed(2)}`).join(' ');
+  const first = points[0], last = points[points.length - 1];
+  const areaPath = `${linePath} L ${xScale(last.ts).toFixed(2)} ${H-B} L ${xScale(first.ts).toFixed(2)} ${H-B} Z`;
+  el('path', {d:areaPath, fill:`url(#${areaId})`, class:'area'});
+  el('path', {d:linePath, class:lineClass});
+  const markerEvery = Math.max(1, Math.ceil(points.length / 24));
+  points.forEach((p, i) => {
+    if (i === 0 || i === points.length - 1 || i % markerEvery === 0) {
+      const x = xScale(p.ts), y = yScale(Number(p[yKey]));
+      const marker = el('circle', {cx:x, cy:y, r:i === points.length - 1 ? 6 : 3.5, class:i === points.length - 1 ? `${dotClass} latestPoint` : dotClass, stroke:color});
+      const title = el('title', {}, marker);
+      title.textContent = `${fmtTime(p.ts)}\n${yKey === 'used' ? 'Used' : 'Balance'}: ${Number(p[yKey]).toFixed(1)}元`;
+    }
+  });
+  el('text', {x:L, y:H-12, class:'chartRange'}).textContent = `Range: ${minVal.toFixed(1)}–${maxVal.toFixed(1)}元 · ${rawPoints.length} samples · ${points.length} plotted`;
+}
+
+function renderSessions(sessions) {
+  const target = document.getElementById('sessions');
+  if (!sessions.length) {
+    target.innerHTML = '<p class="muted">No usage sessions detected yet. The balance has not dropped in the saved window.</p>';
+    return;
+  }
+  const rows = sessions.slice().reverse().map(s => {
+    const status = s.active ? '<span class="pill">active / not stopped yet</span>' : '<span class="pill">stopped</span>';
+    const hours = s.duration_hours === null || s.duration_hours === undefined ? '--' : Number(s.duration_hours).toFixed(3);
+    const rate = s.rate_per_hour === null || s.rate_per_hour === undefined ? '--' : `${Number(s.rate_per_hour).toFixed(2)} 元/hr`;
+    return `<tr><td>${fmtTime(s.start_ts)}</td><td>${s.stop_ts ? fmtTime(s.stop_ts) : '<span class="warn">not observed yet</span>'}</td><td>${Number(s.used).toFixed(1)} 元</td><td>${hours}</td><td>${rate}</td><td>${status}</td></tr>`;
+  }).join('');
+  target.innerHTML = `<table><thead><tr><th>Session start</th><th>Session end</th><th>Total money used</th><th>Hours</th><th>Money/hour</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+document.querySelectorAll('[data-graph-window]').forEach((button) => {
+  button.addEventListener('click', () => {
+    graphWindow = button.dataset.graphWindow || '24h';
+    localStorage.setItem('ac_graph_window', graphWindow);
+    renderGraphWindowButtons();
+    loadSupabaseData();
+  });
+});
+const dailyUsageDate = document.getElementById('dailyUsageDate');
+dailyUsageDate.value = todayDateInputValue();
+document.getElementById('dailyUsageButton').addEventListener('click', queryDailyUsage);
+dailyUsageDate.addEventListener('keydown', (event) => { if (event.key === 'Enter') queryDailyUsage(); });
+document.getElementById('refresh').addEventListener('click', loadSupabaseData);
+renderGraphWindowButtons();
+loadSupabaseData();
+setInterval(loadSupabaseData, 60000);
+</script>
+</body>
+</html>

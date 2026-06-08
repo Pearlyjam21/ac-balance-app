@@ -173,6 +173,20 @@ class DashboardCopyTests(unittest.TestCase):
         self.assertIn("/api/daily-usage", app.HTML)
 
 
+class StaticPagesTests(unittest.TestCase):
+    def test_github_pages_dashboard_reads_supabase_live_data(self):
+        docs_index = os.path.join(os.path.dirname(os.path.dirname(__file__)), "docs", "index.html")
+        with open(docs_index, "r", encoding="utf-8") as fh:
+            html = fh.read()
+        self.assertIn("https://ymqtnmwoejsgdvamjivf.supabase.co/rest/v1/ac_balance", html)
+        self.assertIn("sb_publishable_", html)
+        self.assertIn("setInterval(loadSupabaseData, 60000)", html)
+        self.assertIn("Daily spending query", html)
+        self.assertIn("id=\"dailyUsageDate\"", html)
+        self.assertIn("id=\"balanceChart\"", html)
+        self.assertNotIn("service_role", html.lower())
+
+
 class GraphWindowParsingTests(unittest.TestCase):
     def test_parse_graph_window_seconds_supports_requested_ranges(self):
         self.assertEqual(app.parse_graph_window_seconds("6h"), ("6h", 6 * 3600))

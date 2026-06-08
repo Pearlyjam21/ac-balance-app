@@ -89,6 +89,28 @@ netstat -ano | grep ':8765'
 MSYS2_ARG_CONV_EXCL='*' taskkill /PID <PID> /F
 ```
 
+## GitHub Pages hosting
+
+The static dashboard lives in `docs/index.html` and is ready for GitHub Pages.
+
+GitHub Pages settings:
+
+```text
+Source: Deploy from a branch
+Branch: main
+Folder: /docs
+```
+
+Public URL after Pages finishes deploying:
+
+```text
+https://pearlyjam21.github.io/ac-balance-app/
+```
+
+The Pages dashboard reads live data from Supabase table `ac_balance` every 60 seconds. GitHub Pages is static only: it cannot run `app.py`. Keep the local Python collector running separately so new dorm balance samples continue to be written to Supabase.
+
+The frontend uses the Supabase publishable key. That is unavoidable for a direct static GitHub Pages dashboard; never expose a privileged write/admin key in `docs/index.html`.
+
 ## Supabase storage option
 
 Default storage is local SQLite:

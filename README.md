@@ -165,9 +165,9 @@ AC_POLL_SECONDS=60
 
 Do not set `AC_PORT` on Railway. Railway injects `PORT`; the app now prefers Railway's `PORT` automatically and binds to `0.0.0.0`.
 
-If Railway shows no data, the usual cause is that it is running with default `AC_STORAGE=sqlite`, which creates an empty ephemeral SQLite database inside the container. Supabase variables are required for the Railway deployment to read/write the same live data as GitHub Pages.
+If Railway shows no data, check `/healthz` on the Railway URL. It should report `"storage":"supabase"` and `"supabase_configured":true`. Railway deployments default to Supabase because Railway's local filesystem is ephemeral; an explicit `AC_STORAGE=sqlite` will create an empty disposable database inside the container.
 
-If writes fail with `new row violates row-level security policy`, run `supabase_ac_balance_setup.sql` in Supabase SQL Editor or use a server-side service-role key in Railway Variables.
+If the Railway deploy fails during startup with `Supabase storage requires AC_SUPABASE_URL and AC_SUPABASE_KEY`, set the Supabase variables above. If writes fail with `new row violates row-level security policy`, run `supabase_ac_balance_setup.sql` in Supabase SQL Editor or use a server-side service-role key in Railway Variables.
 
 ## Docker option
 

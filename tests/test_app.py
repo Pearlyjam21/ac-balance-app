@@ -239,6 +239,23 @@ class RuntimeConfigTests(unittest.TestCase):
         self.assertEqual(config["host"], "0.0.0.0")
         self.assertEqual(config["port"], 4321)
 
+    def test_runtime_config_defaults_railway_to_supabase_not_ephemeral_sqlite(self):
+        env = {
+            "RAILWAY_ENVIRONMENT": "production",
+            "PORT": "4321",
+        }
+        config = app.runtime_config(env=env, base_dir="/tmp/ac-balance-app")
+        self.assertEqual(config["storage"], "supabase")
+
+    def test_runtime_config_allows_explicit_sqlite_override_on_railway(self):
+        env = {
+            "RAILWAY_ENVIRONMENT": "production",
+            "PORT": "4321",
+            "AC_STORAGE": "sqlite",
+        }
+        config = app.runtime_config(env=env, base_dir="/tmp/ac-balance-app")
+        self.assertEqual(config["storage"], "sqlite")
+
 
 class StoreTests(unittest.TestCase):
     def test_store_records_samples_and_returns_chronological_history(self):

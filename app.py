@@ -54,6 +54,21 @@ def default_db_path(base_dir: str = BASE_DIR) -> str:
 def runtime_config(env: dict | None = None, base_dir: str = BASE_DIR) -> dict:
     env = env or os.environ
     is_railway = bool(env.get("RAILWAY_ENVIRONMENT") or env.get("RAILWAY_PROJECT_ID") or env.get("RAILWAY_SERVICE_ID"))
+    supabase_url = env.get("AC_SUPABASE_URL") or env.get("SUPABASE_URL") or ""
+    supabase_key = (
+        env.get("AC_SUPABASE_KEY")
+        or env.get("SUPABASE_SERVICE_ROLE_KEY")
+        or env.get("SUPABASE_ANON_KEY")
+        or env.get("SUPABASE_PUBLISHABLE_KEY")
+        or env.get("VITE_SUPABASE_ANON_KEY")
+        or ""
+    )
+    storage = env.get("AC_STORAGE")
+    if storage is None:
+        # Railway's filesystem is ephemeral. Defaulting to SQLite there creates
+        # an apparently-working deployment with an empty, disposable database.
+        # Make hosted deployments use Supabase unless explicitly overridden.
+        storage = "supabase" if is_railway else "sqlite"
     host = env.get("AC_HOST") or ("0.0.0.0" if is_railway else "127.0.0.1")
     port = env.get("PORT") if is_railway and env.get("PORT") else env.get("AC_PORT", "8765")
     return {
@@ -63,16 +78,9 @@ def runtime_config(env: dict | None = None, base_dir: str = BASE_DIR) -> dict:
         "host": host,
         "port": int(port),
         "db_path": env.get("AC_DB_PATH", default_db_path(base_dir)),
-        "storage": env.get("AC_STORAGE", "sqlite").strip().lower(),
-        "supabase_url": env.get("AC_SUPABASE_URL") or env.get("SUPABASE_URL") or "",
-        "supabase_key": (
-            env.get("AC_SUPABASE_KEY")
-            or env.get("SUPABASE_SERVICE_ROLE_KEY")
-            or env.get("SUPABASE_ANON_KEY")
-            or env.get("SUPABASE_PUBLISHABLE_KEY")
-            or env.get("VITE_SUPABASE_ANON_KEY")
-            or ""
-        ),
+        "storage": storage.strip().lower(),
+        "supabase_url": supabase_url,
+        "supabase_key": supabase_key,
         "supabase_table": env.get("AC_SUPABASE_TABLE", "ac_balance"),
     }
 
@@ -872,7 +880,9 @@ def html_response(handler: BaseHTTPRequestHandler, body_text: str) -> None:
     handler.wfile.write(body)
 
 
-def make_handler(store: BalanceStore, poller: Poller):
+def make_handler(store: BalanceStore, poller: Poller, config: dict | None = None):
+    config = config or CONFIG
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, fmt: str, *args) -> None:
             # Keep the local API alive even if this process was launched from
@@ -886,7 +896,15 @@ def make_handler(store: BalanceStore, poller: Poller):
                 html_response(self, HTML)
                 return
             if parsed.path == "/healthz":
-                json_response(self, {"ok": True, "last_error": poller.last_error})
+                json_response(
+                    self,
+                    {
+                        "ok": True,
+                        "storage": config.get("storage"),
+                        "supabase_configured": bool(config.get("supabase_url") and config.get("supabase_key")),
+                        "last_error": poller.last_error,
+                    },
+                )
                 return
             if parsed.path == "/api/status":
                 if params.get("refresh") == ["1"]:
@@ -910,6 +928,9 @@ def make_handler(store: BalanceStore, poller: Poller):
                     "used_1w": calculate_used(all_history, now, 7 * 24 * 3600),
                     "rate_1h": calculate_rate_per_hour(all_history, now, 3600),
                     "usage_summary": usage_summary,
+                    "storage": config.get("storage"),
+                    "supabase_configured": bool(config.get("supabase_url") and config.get("supabase_key")),
+                    "history_count": len(all_history),
                     "last_error": poller.last_error,
                     "last_poll_ts": poller.last_poll_ts,
                     "poll_seconds": poller.poll_seconds,
@@ -938,7 +959,7 @@ def run_server(host: str, port: int, db_path: str = DEFAULT_DB_PATH) -> Threadin
     store = create_store(config)
     poller = Poller(store)
     poller.start()
-    server = ThreadingHTTPServer((host, port), make_handler(store, poller))
+    server = ThreadingHTTPServer((host, port), make_handler(store, poller, config))
     server.poller = poller  # type: ignore[attr-defined]
     return server
 

@@ -13,6 +13,6 @@ RUN mkdir -p /app/data
 
 EXPOSE 8765
 HEALTHCHECK --interval=60s --timeout=10s --start-period=20s --retries=3 \
-  CMD-SHELL python -c "import json, os, urllib.request; port=os.environ.get('PORT') or os.environ.get('AC_PORT') or '8765'; data=json.load(urllib.request.urlopen(f'http://127.0.0.1:{port}/healthz', timeout=5)); raise SystemExit(0 if data.get('ok') else 1)"
+  CMD python -c "import json, os, urllib.request; port=os.environ.get('PORT') or os.environ.get('AC_PORT') or '8765'; data=json.load(urllib.request.urlopen(f'http://127.0.0.1:{port}/healthz', timeout=5)); raise SystemExit(0 if data.get('ok') else 1)"
 
 CMD ["python", "app.py"]

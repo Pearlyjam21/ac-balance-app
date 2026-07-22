@@ -3,7 +3,7 @@ FROM python:3.13-slim
 ENV PYTHONUNBUFFERED=1 \
     AC_ROOM_ID=B108 \
     AC_SEX=0 \
-    AC_POLL_SECONDS=60 \
+    AC_POLL_SECONDS=300 \
     AC_HOST=0.0.0.0 \
     AC_DB_PATH=/app/data/balance_history.sqlite3
 

@@ -74,7 +74,7 @@ def runtime_config(env: dict | None = None, base_dir: str = BASE_DIR) -> dict:
     return {
         "room_id": env.get("AC_ROOM_ID", "B108"),
         "sex": env.get("AC_SEX", "0"),  # 0=female, 1=male
-        "poll_seconds": int(env.get("AC_POLL_SECONDS", "60")),
+        "poll_seconds": int(env.get("AC_POLL_SECONDS", "300")),
         "host": host,
         "port": int(port),
         "db_path": env.get("AC_DB_PATH", default_db_path(base_dir)),
@@ -568,7 +568,7 @@ HTML = r"""<!doctype html>
 <body>
 <main>
   <h1>B108 Female Dorm A/C Balance</h1>
-  <div class="muted">Room B108 · Female Dorm · local collector polls every 60 seconds and keeps a selectable time-range dashboard.</div>
+  <div class="muted">Room B108 · Female Dorm · local collector polls every 5 minutes and keeps a selectable time-range dashboard.</div>
 
   <section class="cards">
     <div class="card"><div class="label">Current balance</div><div class="value" id="current">--</div></div>
@@ -853,7 +853,7 @@ document.getElementById('refresh').addEventListener('click', () => load(true));
 renderGraphWindowButtons();
 queryDailyUsage();
 load();
-setInterval(load, 60000);
+setInterval(load, 300000);
 </script>
 </body>
 </html>

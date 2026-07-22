@@ -180,7 +180,7 @@ class StaticPagesTests(unittest.TestCase):
             html = fh.read()
         self.assertIn("https://ymqtnmwoejsgdvamjivf.supabase.co/rest/v1/ac_balance", html)
         self.assertIn("sb_publishable_", html)
-        self.assertIn("setInterval(loadSupabaseData, 60000)", html)
+        self.assertIn("setInterval(loadSupabaseData, 300000)", html)
         self.assertIn("Daily spending query", html)
         self.assertIn("id=\"dailyUsageDate\"", html)
         self.assertIn("id=\"balanceChart\"", html)

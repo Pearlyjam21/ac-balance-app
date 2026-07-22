@@ -53,7 +53,7 @@
 <body>
 <main>
   <h1>B108 Female Dorm A/C Balance</h1>
-  <div class="muted">GitHub Pages dashboard · reads live samples from Supabase every 60 seconds. Local Python still collects/writes the dorm data.</div>
+  <div class="muted">GitHub Pages dashboard · reads live samples from Supabase every 5 minutes. Local Python still collects/writes the dorm data.</div>
 
   <section class="cards">
     <div class="card"><div class="label">Current balance</div><div class="value" id="current">--</div></div>
@@ -379,7 +379,7 @@ dailyUsageDate.addEventListener('keydown', (event) => { if (event.key === 'Enter
 document.getElementById('refresh').addEventListener('click', loadSupabaseData);
 renderGraphWindowButtons();
 loadSupabaseData();
-setInterval(loadSupabaseData, 60000);
+setInterval(loadSupabaseData, 300000);
 </script>
 </body>
 </html>

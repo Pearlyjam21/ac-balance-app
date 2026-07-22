@@ -6,7 +6,7 @@ services:
     environment:
       AC_ROOM_ID: B108
       AC_SEX: "0"
-      AC_POLL_SECONDS: "60"
+      AC_POLL_SECONDS: "300"
       AC_HOST: 0.0.0.0
       AC_PORT: "8765"
       AC_DB_PATH: /app/data/balance_history.sqlite3
